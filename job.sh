@@ -1,5 +1,3 @@
-## The Slurm job script you used on Falcon
-
 #!/bin/bash
 #SBATCH -J minimal_working_pytorch_gpu
 
