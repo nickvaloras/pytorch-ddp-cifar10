@@ -25,3 +25,31 @@ After:   rank 0: [110]  rank 1: [110]    ← both have the sum
 reduce — every rank sends its tensor in, but only the destination rank receives the combined result. Everyone else's tensor ends up holding garbage (technically: an unspecified value — in practice it's often unchanged or partially aggregated).
 Before:  rank 0: [50]   rank 1: [60]
 After:   rank 0: [110]  rank 1: [???]    ← only dst gets the sum
+
+## Prompt
+Looking at job.sh, what changes do i have to make to this file to run properly on a 2-GPU slice Linux compute node, on a Slurm-scheduled HPC cluster, running on NVIDIA A30 hardware. Explain each change briefly.
+[additional context given: job.sh, cifar10_ddp]
+
+## Response
+Three edits to job.sh. Each one is a single line change, and here's why each matters:
+1. Job name (line 2)
+#SBATCH -J minimal_working_pytorch_gpu
+↓
+#SBATCH -J cifar10_ddp_a30
+Why: Cosmetic. This is the label that shows up next to your job in squeue --me. Changing it from the generic template name to something descriptive just makes it easier to spot your own job in the queue. No functional impact.
+2. Partition + QoS (around line 11)
+#SBATCH --partition=l40s_normal_q
+↓
+#SBATCH --partition=a30_normal_q
+#SBATCH --qos=fal_a30_normal_base
+Why: It is required to benchmark on A30 GPUs, not L40S. The partition tells Slurm which pool of machines to schedule onto. The QoS (Quality of Service) line is required for the A30 partition specifically — the ARC docs list it as part of the A30 setup. Without QoS, your job either gets rejected or sits in a default tier with lower priority.
+3. The srun command (last line)
+srun python test_multiple_gpus.py --num-gpus ${#ngpus[@]}
+↓
+srun python cifar10_ddp.py --num-nodes 1 --node-id 0 --num-gpus ${#ngpus[@]}
+Why: Two things happening here. First, the template runs the toy demo script (test_multiple_gpus.py) — you need to run your script (cifar10_ddp.py). Second, your script accepts three DDP arguments while the toy only accepted one, so you need to pass all three. --num-nodes 1 (you're on a single Falcon node) and --node-id 0 (it's the only node, so its index is 0). --num-gpus ${#ngpus[@]} is the same trick the template used — that bash expression counts the entries in CUDA_VISIBLE_DEVICES so it automatically matches whatever --gres=gpu:N you requested.
+Optional but recommended: bump the wall time
+#SBATCH --time=00:10:00
+↓
+#SBATCH --time=00:30:00
+Why: 10 minutes might not be enough to train CIFAR-10 with the unoptimized script to 85% accuracy. If your job hits the wall time, Slurm kills it mid-training and you have to resubmit. Asking for 30 minutes gives breathing room — you only get charged for what you actually use, so over-asking is harmless, but under-asking gets you killed.
