@@ -52,6 +52,24 @@ parser.add_argument(
     choices=["SimpleConvNet", "WideResNet"],
     help="Model architecture to use",
 )
+parser.add_argument(
+    "--num-nodes",
+    type=int,
+    default=1,
+    help="Number of compute nodes",
+)
+parser.add_argument(
+    "--node-id",
+    type=int,
+    default=0,
+    help="Node ID (0-indexed)",
+)
+parser.add_argument(
+    "--num-gpus",
+    type=int,
+    default=1,
+    help="Number of GPUs per node",
+)
 
 args = parser.parse_args()
 
