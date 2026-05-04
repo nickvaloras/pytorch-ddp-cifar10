@@ -8,6 +8,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 import torchvision
 import torchvision.transforms as transforms
+from torch.utils.data.distributed import DistributedSampler
  
 # --------------------------------------
 # Command line arguments
