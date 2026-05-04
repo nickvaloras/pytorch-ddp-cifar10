@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+pytorch/
+data/
+slurm.*.out
+slurm.*.err

@@ -376,10 +376,9 @@ def main(local_rank, args):
             )
         
  
-        if global_rank == 0 and args.patience <= epoch and all(
-            args.target_accuracy <= acc for acc in val_accuracy[-args.patience :]
-        ):
-            print("Early stopping after epoch {}".format(epoch + 1))
+        if args.patience <= epoch and all(args.target_accuracy <= acc for acc in val_accuracy[-args.patience :]):
+            if global_rank == 0:
+                print("Early stopping after epoch {}".format(epoch + 1))
             break
  
     dist.destroy_process_group()
