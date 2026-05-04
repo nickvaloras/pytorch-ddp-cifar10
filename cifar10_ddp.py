@@ -285,18 +285,22 @@ def main(local_rank, args):
         [transforms.ToTensor(), transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5))]
     )
  
-    train_set = torchvision.datasets.CIFAR10(
-        "./data", download=True, transform=transform_train
-    )
-    test_set = torchvision.datasets.CIFAR10(
-        "./data", download=True, train=False, transform=transform_test
-    )
+    if global_rank == 0:
+        torchvision.datasets.CIFAR10("./data", download=True)
+
+    dist.barrier()
+
+    train_set = torchvision.datasets.CIFAR10("./data", train=True, transform=transform_train)
+    test_set = torchvision.datasets.CIFAR10("./data", train=False, transform=transform_test)
+
+    train_sampler = DistributedSampler(train_set, shuffle=True)
+    test_sampler = DistributedSampler(test_set, shuffle=False)
  
     train_loader = torch.utils.data.DataLoader(
         train_set,
         batch_size=args.batch_size,
+        sampler=train_sampler,
         drop_last=True,
-        shuffle=True,
         num_workers=2,
         prefetch_factor=2,
         persistent_workers=True,
@@ -306,8 +310,9 @@ def main(local_rank, args):
     test_loader = torch.utils.data.DataLoader(
         test_set,
         batch_size=args.batch_size,
+        sampler=test_sampler,
         drop_last=False,
-        shuffle=False,
+        num_workers=2,
     )
  
     num_classes = 10
@@ -331,6 +336,7 @@ def main(local_rank, args):
     total_time = 0.0
  
     for epoch in range(args.epochs):
+        train_sampler.set_epoch(epoch)
         start_time = time.time()
         t_accuracy = train(model, optimizer, train_loader, loss_fn, device)
         epoch_time = time.time() - start_time
