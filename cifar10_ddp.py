@@ -9,6 +9,7 @@ import torch.nn.functional as F
 import torchvision
 import torchvision.transforms as transforms
 from torch.utils.data.distributed import DistributedSampler
+from torch.nn.parallel import DistributedDataParallel as DDP
  
 # --------------------------------------
 # Command line arguments
@@ -322,6 +323,7 @@ def main(local_rank, args):
         model = SimpleConvNet(num_classes).to(device)
     else:
         model = WideResNet(num_classes).to(device)
+        model = DDP(model, device_ids=[local_rank], output_device=local_rank)
  
     loss_fn = nn.CrossEntropyLoss()
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
@@ -343,9 +345,19 @@ def main(local_rank, args):
  
         total_time += epoch_time
  
-        images_per_sec = len(train_loader) * args.batch_size / epoch_time
+        local_ips = len(train_loader.dataset) / epoch_time
+        ips_tensor = torch.tensor(local_ips, device=device)
+
+        dist.all_reduce(ips_tensor, op=dist.ReduceOp.SUM)
+
+        images_per_sec = ips_tensor.item()
  
         v_accuracy, v_loss = test(model, test_loader, loss_fn, device)
+        metrics = torch.tensor([v_loss, v_accuracy], device=device)
+        dist.all_reduce(metrics, op=dist.ReduceOp.AVG)
+
+        v_loss = metrics[0].item()
+        v_accuracy = metrics[1].item()
         val_accuracy.append(v_accuracy)
  
         print(
