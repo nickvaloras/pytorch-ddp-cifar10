@@ -15,7 +15,7 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=4
-#SBATCH --gres=gpu:2
+#SBATCH --gres=gpu:1
 
 ## Slurm output and error files. Always include %j in names.
 #SBATCH -o slurm.pytorch.gpu.%j.out
