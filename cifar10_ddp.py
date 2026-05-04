@@ -360,17 +360,19 @@ def main(local_rank, args):
         v_accuracy = metrics[1].item()
         val_accuracy.append(v_accuracy)
  
-        print(
-            "Epoch = {:2d}: Epoch Time = {:5.3f}, Cumul. Time = {:5.3f}, Samples/Sec = {:5.3f}, Training Accuracy = {:5.3f}, Validation Loss = {:5.3f}, Validation Accuracy = {:5.3f}".format(
-                epoch + 1,
-                epoch_time,
-                total_time,
-                images_per_sec,
-                t_accuracy,
-                v_loss,
-                val_accuracy[-1],
+        if global_rank == 0:
+            print(
+                "Epoch = {:2d}: Epoch Time = {:5.3f}, Cumul. Time = {:5.3f}, Samples/Sec = {:5.3f}, Training Accuracy = {:5.3f}, Validation Loss = {:5.3f}, Validation Accuracy = {:5.3f}".format(
+                    epoch + 1,
+                    epoch_time,
+                    total_time,
+                    images_per_sec,
+                    t_accuracy,
+                    v_loss,
+                    val_accuracy[-1],
+                )
             )
-        )
+        
  
         if args.patience <= epoch and all(
             args.target_accuracy <= acc for acc in val_accuracy[-args.patience :]
@@ -387,4 +389,4 @@ def main(local_rank, args):
  
  
 if __name__ == "__main__":
-    mp.spawn(main, nprocs=args.num_gpus, args=(args,))
+    main(local_rank=int(os.environ["LOCAL_RANK"]), args=args)
