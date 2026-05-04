@@ -1,1 +1,12 @@
-## The stdout log from your successful two-GPU run
+Arguments: Namespace(batch_size=32, epochs=10, lr=0.001, target_accuracy=0.85, patience=2, model='WideResNet', num_nodes=1, node_id=0, num_gpus=2) 
+
+Epoch =  1: Epoch Time = 25.024, Cumul. Time = 25.024, Samples/Sec = 1997.468, Training Accuracy = 0.431, Validation Loss = 1.301, Validation Accuracy = 0.542
+Epoch =  2: Epoch Time = 17.208, Cumul. Time = 42.232, Samples/Sec = 2904.665, Training Accuracy = 0.629, Validation Loss = 0.963, Validation Accuracy = 0.687
+Epoch =  3: Epoch Time = 17.249, Cumul. Time = 59.481, Samples/Sec = 2897.785, Training Accuracy = 0.706, Validation Loss = 0.674, Validation Accuracy = 0.774
+Epoch =  4: Epoch Time = 17.288, Cumul. Time = 76.769, Samples/Sec = 2891.262, Training Accuracy = 0.740, Validation Loss = 0.590, Validation Accuracy = 0.798
+Epoch =  5: Epoch Time = 17.325, Cumul. Time = 94.094, Samples/Sec = 2885.006, Training Accuracy = 0.775, Validation Loss = 0.513, Validation Accuracy = 0.825
+Epoch =  6: Epoch Time = 17.339, Cumul. Time = 111.433, Samples/Sec = 2882.710, Training Accuracy = 0.795, Validation Loss = 0.527, Validation Accuracy = 0.820
+Epoch =  7: Epoch Time = 17.369, Cumul. Time = 128.803, Samples/Sec = 2877.686, Training Accuracy = 0.814, Validation Loss = 0.575, Validation Accuracy = 0.810
+Epoch =  8: Epoch Time = 17.358, Cumul. Time = 146.161, Samples/Sec = 2879.549, Training Accuracy = 0.828, Validation Loss = 0.404, Validation Accuracy = 0.864
+Epoch =  9: Epoch Time = 17.357, Cumul. Time = 163.518, Samples/Sec = 2879.761, Training Accuracy = 0.842, Validation Loss = 0.419, Validation Accuracy = 0.858
+Early stopping after epoch 9
