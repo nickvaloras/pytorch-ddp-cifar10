@@ -2,6 +2,7 @@ import argparse
 import time
  
 import torch
+import torch.distributed as dist
 import torch.multiprocessing as mp
 import torch.nn as nn
 import torch.nn.functional as F
@@ -105,7 +106,6 @@ class SimpleConvNet(nn.Module):
 # --------------------------------------
  
  
-# Standard convolution block followed by batch normalization
 class cbrblock(nn.Module):
     def __init__(self, input_channels, output_channels):
         super(cbrblock, self).__init__()
@@ -127,7 +127,6 @@ class cbrblock(nn.Module):
         return out
  
  
-# Basic residual block
 class conv_block(nn.Module):
     def __init__(self, input_channels, output_channels, scale_input):
         super(conv_block, self).__init__()
@@ -156,7 +155,6 @@ class conv_block(nn.Module):
         return out
  
  
-# Overall network
 class WideResNet(nn.Module):
     def __init__(self, num_classes):
         super(WideResNet, self).__init__()
@@ -164,7 +162,6 @@ class WideResNet(nn.Module):
  
         self.input_block = cbrblock(nChannels[0], nChannels[1])
  
-        # Module with alternating components employing input scaling
         self.block1 = conv_block(nChannels[1], nChannels[2], True)
         self.block2 = conv_block(nChannels[2], nChannels[2], False)
         self.pool1 = nn.MaxPool2d(2)
@@ -174,10 +171,8 @@ class WideResNet(nn.Module):
         self.block5 = conv_block(nChannels[3], nChannels[4], True)
         self.block6 = conv_block(nChannels[4], nChannels[4], False)
  
-        # Global average pooling
         self.pool = nn.AvgPool2d(7)
  
-        # Feature flattening followed by linear layer
         self.flat = nn.Flatten()
         self.fc = nn.Linear(nChannels[4], num_classes)
  
@@ -207,21 +202,15 @@ def train(model, optimizer, train_loader, loss_fn, device):
     correct_labels = 0
     model.train()
     for images, labels in train_loader:
-        # transfer images and labels to GPU device
         labels = labels.to(device)
         images = images.to(device)
  
-        # set all parameter gradients to zero to avoid gradient accumulation
         optimizer.zero_grad()
  
-        # run forward pass
         outputs = model(images)
         loss = loss_fn(outputs, labels)
  
-        # run backward pass
         loss.backward()
- 
-        # update model parameters
         optimizer.step()
  
         predictions = torch.max(outputs, 1)[1]
@@ -241,15 +230,12 @@ def test(model, test_loader, loss_fn, device):
  
     with torch.no_grad():
         for images, labels in test_loader:
-            # transfer images and labels to GPU device
             labels = labels.to(device)
             images = images.to(device)
  
-            # run forward pass
             outputs = model(images)
             loss = loss_fn(outputs, labels)
  
-            # extract predicted labels and compute validation loss and accuracy
             predictions = torch.max(outputs, 1)[1]
             total_labels += len(labels)
             correct_labels += (predictions == labels).sum()
@@ -267,24 +253,30 @@ def test(model, test_loader, loss_fn, device):
  
  
 def main(local_rank, args):
-    # fix random seed
+    # DDP setup: identity, process group, GPU pinning
+    world_size = args.num_nodes * args.num_gpus
+    global_rank = args.node_id * args.num_gpus + local_rank
+ 
+    dist.init_process_group(
+        backend="nccl",
+        world_size=world_size,
+        rank=global_rank,
+    )
+ 
+    torch.cuda.set_device(local_rank)
+    device = torch.device(f"cuda:{local_rank}")
+ 
     torch.manual_seed(123)
  
-    # load the dataset and augment it with several transformations
+    # Data loading and augmentation
     transform_train = transforms.Compose(
         [
-            transforms.RandomHorizontalFlip(),  # Flips the image w.r.t horizontal axis
-            transforms.RandomRotation(10),  # Rotates the image to a specified angle
-            transforms.RandomAffine(
-                0, shear=10, scale=(0.8, 1.2)
-            ),  # Performs actions like zooms, change shear angles.
-            transforms.ColorJitter(
-                brightness=0.2, contrast=0.2, saturation=0.2
-            ),  # Set the color params
-            transforms.ToTensor(),  # Convert the image to tensor so that it can work with torch
-            transforms.Normalize(
-                (0.5, 0.5, 0.5), (0.5, 0.5, 0.5)
-            ),  # Normalize all the images
+            transforms.RandomHorizontalFlip(),
+            transforms.RandomRotation(10),
+            transforms.RandomAffine(0, shear=10, scale=(0.8, 1.2)),
+            transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.2),
+            transforms.ToTensor(),
+            transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5)),
         ]
     )
  
@@ -299,7 +291,6 @@ def main(local_rank, args):
         "./data", download=True, train=False, transform=transform_test
     )
  
-    # create training data loader
     train_loader = torch.utils.data.DataLoader(
         train_set,
         batch_size=args.batch_size,
@@ -311,7 +302,6 @@ def main(local_rank, args):
         pin_memory=True if torch.cuda.is_available() else False,
     )
  
-    # create testing data loader
     test_loader = torch.utils.data.DataLoader(
         test_set,
         batch_size=args.batch_size,
@@ -319,52 +309,35 @@ def main(local_rank, args):
         shuffle=False,
     )
  
-    # set the number of target labels
     num_classes = 10
  
-    # decide which device to use (CPU or GPU)
-    device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
- 
-    # create the model and move to GPU device if available
+    # Build model on the assigned GPU
     if args.model == "SimpleConvNet":
         model = SimpleConvNet(num_classes).to(device)
     else:
         model = WideResNet(num_classes).to(device)
  
-    # define the loss function
     loss_fn = nn.CrossEntropyLoss()
- 
-    # define the SGD optimizer
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
  
-    # print all arguments
     print("Arguments:", args, "\n")
  
     # --------------------------------------
     # Training
     # --------------------------------------
  
-    # init empty list to store the validation accuracy
     val_accuracy = []
- 
-    # initialize the total training time
     total_time = 0.0
  
-    # run training loop over epochs
     for epoch in range(args.epochs):
- 
-        # run training loop over batches
         start_time = time.time()
         t_accuracy = train(model, optimizer, train_loader, loss_fn, device)
         epoch_time = time.time() - start_time
  
-        # accumulate the total training time
         total_time += epoch_time
  
-        # compute and print image throughput (images per second) for each epoch
         images_per_sec = len(train_loader) * args.batch_size / epoch_time
  
-        # run testing
         v_accuracy, v_loss = test(model, test_loader, loss_fn, device)
         val_accuracy.append(v_accuracy)
  
@@ -380,15 +353,15 @@ def main(local_rank, args):
             )
         )
  
-        # check for early stopping based on the validation accuracy
-        # Assesses if the number of epochs determined by `patience` exceeds a certain `target_accuracy`.
         if args.patience <= epoch and all(
             args.target_accuracy <= acc for acc in val_accuracy[-args.patience :]
         ):
             print("Early stopping after epoch {}".format(epoch + 1))
             break
  
-
+    dist.destroy_process_group()
+ 
+ 
 # --------------------------------------
 # Entry point: spawn one worker per GPU
 # --------------------------------------
