@@ -10,3 +10,18 @@ The third category is identity queries — small helper functions like get_rank,
 Now here's where the relationship between torch.distributed and the higher-level wrappers becomes interesting. When DistributedDataParallel synchronizes gradients across workers during the backward pass, it's not doing anything magical — it's just calling all_reduce on the gradients automatically, in the background, as each layer finishes its part of the backward pass. The gradients get averaged across all workers, every replica ends up with the same averaged gradient, and when each worker independently calls optimizer.step they all apply the same update to the same starting weights, which keeps the model copies bit-for-bit identical. You never see the all_reduce calls because the wrapper handles them for you, but they're happening on every backward pass.
 That's why torch.distributed matters even when you're using high-level wrappers: the wrappers handle the most common synchronization (gradients of the model), but anything else you want to share across workers — custom metrics, evaluation results, throughput numbers, debugging information — you have to communicate yourself, using the primitives torch.distributed provides. So the typical pattern in distributed PyTorch code is that the wrapper handles the model's gradients silently, and the developer writes a handful of explicit all_reduce or reduce calls for the bookkeeping numbers they care about. Together, those two layers cover essentially everything a distributed training loop needs.
 The reason the module is almost universally imported as dist is just convention — import torch.distributed as dist is so standard that calls like dist.init_process_group, dist.all_reduce, and dist.barrier are instantly recognizable to anyone who's worked with distributed PyTorch before. Following that convention makes your code immediately legible to other people in the ecosystem.
+
+## Prompt
+Using dist.reduce, how could I replace this line dist.all_reduce(ips_tensor, op=dist.ReduceOp.SUM), and what difference does it make?
+
+## Response
+Direct replacement:
+pythondist.reduce(ips_tensor, dst=0, op=dist.ReduceOp.SUM)
+The only new thing is the dst=0 argument. That tells PyTorch which rank should end up holding the result.
+What's actually different
+all_reduce — every rank sends its tensor in, every rank gets the combined result back. After the call, all ranks hold the same final value.
+Before:  rank 0: [50]   rank 1: [60]
+After:   rank 0: [110]  rank 1: [110]    ← both have the sum
+reduce — every rank sends its tensor in, but only the destination rank receives the combined result. Everyone else's tensor ends up holding garbage (technically: an unspecified value — in practice it's often unchanged or partially aggregated).
+Before:  rank 0: [50]   rank 1: [60]
+After:   rank 0: [110]  rank 1: [???]    ← only dst gets the sum
