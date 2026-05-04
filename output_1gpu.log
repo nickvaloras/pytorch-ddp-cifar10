@@ -1,0 +1,10 @@
+Arguments: Namespace(batch_size=32, epochs=10, lr=0.001, target_accuracy=0.85, patience=2, model='WideResNet', num_nodes=1, node_id=0, num_gpus=1) 
+
+Epoch =  1: Epoch Time = 38.740, Cumul. Time = 38.740, Samples/Sec = 1290.236, Training Accuracy = 0.458, Validation Loss = 1.199, Validation Accuracy = 0.579
+Epoch =  2: Epoch Time = 33.447, Cumul. Time = 72.188, Samples/Sec = 1494.402, Training Accuracy = 0.641, Validation Loss = 0.843, Validation Accuracy = 0.720
+Epoch =  3: Epoch Time = 33.539, Cumul. Time = 105.726, Samples/Sec = 1490.344, Training Accuracy = 0.708, Validation Loss = 0.660, Validation Accuracy = 0.776
+Epoch =  4: Epoch Time = 33.573, Cumul. Time = 139.299, Samples/Sec = 1488.813, Training Accuracy = 0.752, Validation Loss = 0.633, Validation Accuracy = 0.785
+Epoch =  5: Epoch Time = 33.579, Cumul. Time = 172.878, Samples/Sec = 1488.567, Training Accuracy = 0.777, Validation Loss = 0.630, Validation Accuracy = 0.794
+Epoch =  6: Epoch Time = 33.585, Cumul. Time = 206.462, Samples/Sec = 1488.304, Training Accuracy = 0.799, Validation Loss = 0.440, Validation Accuracy = 0.850
+Epoch =  7: Epoch Time = 33.591, Cumul. Time = 240.053, Samples/Sec = 1488.017, Training Accuracy = 0.818, Validation Loss = 0.452, Validation Accuracy = 0.850
+Early stopping after epoch 7
