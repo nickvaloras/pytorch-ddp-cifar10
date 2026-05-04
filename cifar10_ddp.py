@@ -323,12 +323,14 @@ def main(local_rank, args):
         model = SimpleConvNet(num_classes).to(device)
     else:
         model = WideResNet(num_classes).to(device)
-        model = DDP(model, device_ids=[local_rank], output_device=local_rank)
+
+    model = DDP(model, device_ids=[local_rank], output_device=local_rank)
  
     loss_fn = nn.CrossEntropyLoss()
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
- 
-    print("Arguments:", args, "\n")
+
+    if global_rank == 0:
+        print("Arguments:", args, "\n")
  
     # --------------------------------------
     # Training
@@ -345,10 +347,10 @@ def main(local_rank, args):
  
         total_time += epoch_time
  
-        local_ips = len(train_loader.dataset) / epoch_time
+        local_ips = len(train_loader) * args.batch_size / epoch_time
         ips_tensor = torch.tensor(local_ips, device=device)
 
-        dist.all_reduce(ips_tensor, op=dist.ReduceOp.SUM)
+        dist.reduce(ips_tensor, dst=0, op=dist.ReduceOp.SUM)
 
         images_per_sec = ips_tensor.item()
  
@@ -374,7 +376,7 @@ def main(local_rank, args):
             )
         
  
-        if args.patience <= epoch and all(
+        if global_rank == 0 and args.patience <= epoch and all(
             args.target_accuracy <= acc for acc in val_accuracy[-args.patience :]
         ):
             print("Early stopping after epoch {}".format(epoch + 1))
@@ -389,4 +391,4 @@ def main(local_rank, args):
  
  
 if __name__ == "__main__":
-    main(local_rank=int(os.environ["LOCAL_RANK"]), args=args)
+    mp.spawn(main, nprocs=args.num_gpus, args=(args,))
