@@ -2,12 +2,12 @@
 Team Members: Nick Valoras, Owen Tozier, Ethan Cao
 
 ## Contents
-- [`report.pdf`](./report.pdf) — **Full written report (read this first)**
-- [`cifar10_ddp.py`](./cifar10_ddp.py) — DDP-parallelized training script
-- [`job.sh`](./job.sh) — Slurm submission script for 2 A30 GPUs
-- [`output.log`](./output.log) — stdout from the successful 2-GPU run 
-- [`output_1gpu.log`](./output_1gpu.log) — stdout from the 1-GPU baseline run (for scaling comparison)
-- [`ai_log.md`](./ai_log.md) — record of AI-assistant conversations used during development
+- [`report.pdf`](./report.pdf)
+- [`cifar10_ddp.py`](./cifar10_ddp.py)
+- [`job.sh`](./job.sh)
+- [`output.log`](./output.log)
+- [`output_1gpu.log`](./output_1gpu.log)
+- [`ai_log.md`](./ai_log.md)
 
 ---
 
