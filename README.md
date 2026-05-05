@@ -1,8 +1,6 @@
 # CMDA3634-PR2
 Team Members: Nick Valoras, Owen Tozier, Ethan Cao
 
-Distributed Data Parallel (DDP) training of a WideResNet classifier on CIFAR-10, parallelized across two NVIDIA A30 GPUs on Virginia Tech's ARC Falcon cluster.
-
 ## Contents
 - [`report.pdf`](./report.pdf) — **Full written report (read this first)**
 - [`cifar10_ddp.py`](./cifar10_ddp.py) — DDP-parallelized training script
