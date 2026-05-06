@@ -32,3 +32,6 @@ The parallelized version we created: [`cifar10_ddp.py`](./cifar10_ddp.py).
 ## Results
 
 The raw data, cumulative training time to stopping criterion, throughput in images/sec, final validation accuracy, and the 1-GPU vs. 2-GPU comparison table are presented and discussed in [`report.pdf`](./report.pdf). The raw per-epoch logs are in [`output.log`](./output.log) and [`output_1gpu.log`](./output_1gpu.log).
+
+## AI Log
+Please reference [`ai_log.md`](./ai_log.md) to see detailed logs of all our AI conversations.
